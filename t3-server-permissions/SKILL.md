@@ -9,11 +9,19 @@ Restore or audit the grants for the running T3 launcher on the requested Mac.
 ```text
 target = match the user's host name or nickname in the `fleet` skill
 if missing or ambiguous: ask which Mac
-route, profile = Fleet SSH route and encrypted desktop profile for target
+route = Fleet SSH route for target
+profile = verified encrypted Remora profile for target
 launcher = verify the running launcher from your machine over SSH
-if the installed and loaded paths differ: report the pending switch and stop
+if the installed and loaded paths differ:
+    if audit or restart deferred: report the pending switch and stop
+    verify the installed executable's signature
+    warn of a brief disconnect and restart using that executable
+    wait up to 90 seconds for launchd to run that exact path
+    if the switch fails: report it and stop before granting access
+    launcher = verify the newly loaded executable
 
 read the `remora` skill for connection, input, screenshots, and session ownership
+save screenshots to a temporary directory during the run
 panes = Accessibility, Screen & System Audio Recording (upper list), App Management, Full Disk Access
 if the user names grants: use that subset
 for each pane:
@@ -28,11 +36,13 @@ for each pane:
 if a restore changed a grant or macOS requested a relaunch, and the user didn't defer:
     warn of a brief disconnect and restart the service from your machine over SSH
     check the launcher and configured T3 Connect every 5 seconds for up to 90 seconds
-    if still starting or reconnecting: keep waiting within that window
-    if the launcher path changed: repeat the pane checks once for the new path
-    report any check still failing after the wait
+    if the launcher path changed: verify it and repeat the pane checks once
+    confirm Connect recovery after two consecutive reachable checks
+    if the wait expires: report grant results and service or Connect status separately
 
-close via Remora's session cleanup rules
+close the System Settings and Finder windows opened by this run
+release control and close only the session opened by this run, following Remora's ownership rules
+remove the run's temporary screenshots
 done = report the launcher, each grant, and any restart or unresolved check
 ```
 
