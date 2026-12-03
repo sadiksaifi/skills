@@ -10,7 +10,8 @@ Portable, opinionated [Agent Skills](https://agentskills.io) for shaping work, i
 flowchart LR
     U[Unclear idea] --> I[snap-idea]
     R[Ready context] --> S[snap-tickets]
-    I --> S
+    I -->|track as issues| S
+    I -->|implement directly| F
     S --> F[snap-forge]
     F --> P[snap-pr]
     P --> V[snap-review]

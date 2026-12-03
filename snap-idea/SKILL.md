@@ -1,29 +1,29 @@
 ---
 name: snap-idea
 description: >
-  Use when an idea, plan, or design has consequential ambiguity, untested
-  assumptions, unclear scope, unresolved tradeoffs, or needs stress-testing
-  before specification or implementation.
+  Use when the user asks to shape or stress-test an idea, plan, or design, or the task requires resolving consequential ambiguity before work starts
 ---
 
-Ask only questions whose answers can change scope, behavior, architecture, risk, acceptance, or the next artifact. Resolve factual questions from existing context, code, and documentation first.
+Shape the idea in a read-only interview and return the decision record in the conversation.
 
-## Interview loop
+```
+resolve factual questions from existing context, code, and documentation first
+material = can change scope, behavior, architecture, risk, acceptance, or the next step
 
-1. **Map.** Identify unresolved decisions and their dependencies. Start with the highest-leverage blocker.
+while a material decision needs the user's input and its prerequisites are settled:
+    choose the decision that unblocks the most work
+    ask one question and wait for the answer
+        # lead with the question; give a brief recommendation or options when they clarify the choice
+    check the answer against affected users, workflows, and risks that could change the decision
+    if the decision needs evidence you cannot get in the interview:
+        mark it open, name the smallest check that could settle it, and move to the next ready decision
+    capture the decision, rationale, and consequences for the handoff
+    revisit dependent decisions before asking again
 
-2. **Ask.** Ask one question per turn. State why it matters, give a recommended answer with brief reasoning, and offer options only when they clarify a real tradeoff. Wait for the user before continuing.
+plain(handoff)   # state the outcome, then list key decisions and anything still open in brief bullets
+preserve the exact wording or values of agreed constraints, defaults, and guarantees when they matter
+put supporting rationale under Additional Details when it helps and the format supports it
 
-3. **Challenge.** Test each answer against affected users, workflows, edge cases, failure modes, constraints, security and privacy, compatibility, operations, and cost where relevant.
-
-4. **Resolve.** Record the decision, rationale, and downstream consequences. Re-map remaining ambiguity before asking the next question.
-
-## Completion gate
-
-Finish when every material decision that could change specification, issue breakdown, or implementation is either:
-
-- resolved with rationale and consequences
-- a factual unknown with a named evidence source or validation step
-- explicitly deferred with its impact and revisit trigger
-
-Return a brief decision record containing the goal, decisions, constraints, non-goals, deferred items, and recommended next step.
+done = the handoff covers every material point as resolved, open with a named evidence source or validation step,
+       or explicitly deferred with its impact and when to revisit it
+```
