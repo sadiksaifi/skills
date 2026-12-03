@@ -9,7 +9,7 @@ Portable, opinionated [Agent Skills](https://agentskills.io) for shaping work, i
 ```mermaid
 flowchart LR
     U[Unclear idea] --> I[snap-idea]
-    R[Ready context] --> S[snap-issues]
+    R[Ready context] --> S[snap-tickets]
     I --> S
     S --> F[snap-forge]
     F --> P[snap-pr]
@@ -24,7 +24,7 @@ flowchart LR
 | Stage | Skill | Use it when |
 | --- | --- | --- |
 | Shape | `snap-idea` | Consequential ambiguity or tradeoffs must be resolved before work starts. |
-| Shape | `snap-issues` | Context must become one concise issue or an approved set of vertical issues. |
+| Shape | `snap-tickets` | Context must become one GitHub issue or an approved set of vertical slice issues. |
 | Build | `snap-forge` | Substantial work should be implemented with meaningful tests and atomic commits. |
 | Audit | `snap-test-audit` | Periodically inventory existing tests and remove redundant or false coverage without losing contracts. |
 | Publish | `snap-pr` | Relevant changes must be staged, committed, pushed, and published as a reviewer-ready PR. |
