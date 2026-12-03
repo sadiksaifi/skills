@@ -1,7 +1,7 @@
 ---
 name: snap-review
 description: >
-  Use when the user asks to review a PR, branch, commit, local changes, or files, or whether a change is safe to merge
+  Use when the user asks for a code review or merge readiness check, or the task requires one
 ---
 
 Review the target read-only. Weigh overbuilding and architecture as heavily as correctness:
