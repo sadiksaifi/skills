@@ -21,15 +21,14 @@ for path in changed paths:
 repeat prior feedback only when still present and unresolved
 findings = issues passing gate(), one per root cause, anchored on the tightest honest changed line
 doubts failing gate() -> Risks / Unknowns
-plain(report, comments)   # everyday words; one idea per sentence; cut each sentence that changes nothing the reader knows or does; the shortest comment that states the failure and fix
+if no findings: return exactly "No Findings" in chat
+else:
+    write each finding once using the review template
+    plain(findings)   # lead with what breaks and why it matters; use everyday words, short paragraphs, and brief bullets where they help
+    report findings by priority, then path, followed by any material risks or unknowns
 
-if no findings: output exactly "No Findings"
-else: findings template, ordered by priority, then path
-
-if PR and findings and the user did not ask to hold or skip posting:
-    post each inlineable finding as a comment
-# holding: report locally and wait for approval
-# unknowns alone and pending checks are never posted
+if PR and findings and the user explicitly asked to post review comments:
+    post each inlineable finding exactly as reported
 
 done = every changed path and lens accounted for; every finding passes gate()
 ```
@@ -67,46 +66,25 @@ Tests
 
 Architecture
 
-- depth: substantial behavior behind a small interface
-- interface: callers learn only necessary invariants, errors, ordering, configuration, and performance
+- deep modules: put substantial behavior behind a narrow interface. Check what callers must know about invariants, ordering, configuration, and performance, and what complexity they still have to manage.
+- vertical slices: trace changed behavior from its entry point through implementation and tests. Check that feature-specific behavior and state stay with the feature across layers.
+- intentional operations: expose what callers want to do, with typed, recoverable failures they can act on.
 - seams: only for real variation
 - locality: policy and change stay concentrated, not spread across callers
 - testability: callers and tests share the public interface
 - deletion test: if removing a module makes its complexity vanish rather than reappear in callers, it is a shallow pass-through
 - duplicated policy, leaky adapters, vendor or storage shapes in domain logic, misplaced behavior
 
-## Templates
+## Priority
 
 - `P0`: merge blocker: data loss, security or privacy breach, broken core path
 - `P1`: likely user-visible regression, contract break, or important missing coverage
 - `P2`: bounded risk in an edge case, performance, compatibility, architecture, overbuilding, or testability
+- `P3`: low-impact issue with a concrete cost, such as a misleading error message or a localized maintenance problem
 
-```markdown
-## Findings
+Use [the review template](references/review-template.md) for each finding in the report and in authorized PR comments.
 
-### P1: [defect title]
-
-- Location: `path/to/file.ts:42`
-- Failure: [trigger, mechanism, evidence]
-- Impact: [consequence]
-- Fix: [direction, no patch]
-
-## Risks / Unknowns
-
-- [doubt; drop the section when empty]
-```
-
-Comment, built from one finding:
-
-```markdown
-**P1: [defect title]**
-
-[Failure and Impact as prose.]
-
-**Fix:** [Fix]
-
-Reviewed by {agent-harness} using {model-slug}.
-```
+## Posting comments
 
 `{agent-harness}` and `{model-slug}`: exact product name and model id from runtime metadata; ask before posting when either is missing.
 
