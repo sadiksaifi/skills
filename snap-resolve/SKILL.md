@@ -1,7 +1,7 @@
 ---
 name: snap-resolve
 description: >
-  Use when the user asks to resolve PR review feedback, failing checks, or unresolved threads
+  Use when the user asks to resolve PR review feedback, failing checks, or open threads, or the task requires it
 ---
 
 Take every open review item and failing check on the PR to done: fix or explain, reply, resolve:
@@ -21,17 +21,16 @@ threads = capture query
 ci = ci items
 
 items = dedupe(findings and feedback + ci)   # merge a CI failure with feedback on the same defect; keep that feedback's ids
-classify each:
+classify each open item after checking the available evidence:
     FIX                 # code, docs, or test change
-    EXPLAIN             # reply only
+    EXPLAIN             # explain why the current behavior is correct or show where the issue was already fixed
     CI                  # check failure
-    Already addressed   # current evidence proves it
-    Unsure              # evidence missing, conflicting, or inaccessible
+    Blocked             # name the missing evidence, permission, or decision
 
-if the user asked to approve first: show the worklist; run only approved items; Unsure needs clarification first
-else: run FIX, EXPLAIN, CI; skip Already addressed; hold Unsure
+if the user asked to approve first: show the worklist and run only approved items
+else: work every in-scope item that can proceed
 
-for item in selected:
+for each selected item that needs a change:
     if trivial:                 # typo, import, mechanical rename
         edit; verify; commit
     else:
@@ -41,14 +40,17 @@ for item in selected:
         commit                  # fix(scope): address <issue>; keep the full SHA for the reply
 refactor while green when fixes exposed duplication, brittle seams, or an awkward interface   # refactor(scope): <improvement>, separate commit
 
-push once
-plain(replies)   # everyday words; one idea per sentence; cut each sentence the reviewer would not miss; the shortest reply that closes the item
+push once if there are changes to publish
 # fix notes go in replies; leave the PR body unchanged
-for item in FIX and EXPLAIN: reply through its channel; resolve its thread after the reply succeeds
-rerun the capture query   # every unexpected unresolved thread is a missed reply, failed resolution, or reported blocker
+for each completed FIX or EXPLAIN item with user authorization to reply or resolve:
+    reply = reply template
+    plain(reply)   # lead with the result in everyday words, using short paragraphs or bullets where helpful
+    post through the item's channel
+    if the user authorized resolution and the reply posted in the thread: resolve the thread
+rerun the capture query   # finish any actionable threads in scope and identify the blocker for each thread that should close but remains open
 
-report commits, local checks, replies, pending CI, held Unsure, blockers   # pending CI is reported, not awaited
-done = every item completed, skipped with evidence, held, or blocked with a reason; every failed check mapped to an item or a blocker
+report commits, local checks, replies, pending CI, and what keeps any thread open   # pending CI is reported, not awaited
+done = every authorized thread in scope is fixed or explained and resolved, or has a named blocker; every failed check maps to an item or blocker
 ```
 
 ## CI items
@@ -99,44 +101,13 @@ gh api graphql --paginate -f query='
 ```
 channel(item):
     review thread or line comment -> gh api --method POST "repos/$owner/$repo/pulls/$pr/comments/$comment_id/replies" -f body="$body"
-    top-level PR comment          -> gh pr comment "$pr" --repo "$owner/$repo" --body "$body"   # wrapped in the quote template
+    top-level PR comment          -> gh pr comment "$pr" --repo "$owner/$repo" --body "$body"   # link back to the original feedback
     CI only                       -> no reply   # a merged CI item uses its feedback's channel
-# inline reply fails: report it; fall back to a quote reply only when it still helps the reviewer
+# inline reply fails: report the failure and keep the thread open; use a top-level reply only when it still helps the reviewer
 
-resolve(thread):   # only after its reply succeeds; Unsure, skipped, already addressed, already resolved, and failed-reply threads stay as they are
+resolve(thread):   # only for an authorized open thread after its reply succeeds, including replies that show it was already fixed
     gh api graphql -f query='mutation($threadId: ID!) { resolveReviewThread(input: { threadId: $threadId }) { thread { id isResolved } } }' -F threadId="$thread_id"
 # permission failure: report and continue
 ```
 
-## Reply templates
-
-FIX:
-
-```markdown
-## FIXED
-
-- Fixed [concern] in [commit](https://github.com/OWNER/REPO/commit/SHA).
-- [Observable result or regression coverage.]
-
-Verified:
-- `[command that ran]`
-```
-
-EXPLAIN:
-
-```markdown
-## EXPLANATION
-
-- [Behavior, scope, or decision.]
-- [Issue, PR, or spec link; drop when none.]
-```
-
-Top-level quote wrapper:
-
-```markdown
-> [Feedback excerpt.]
->
-> Source: ORIGINAL_COMMENT_URL
-
-[FIXED or EXPLANATION body]
-```
+Use [the reply template](references/reply-template.md) for fixes and explanations.
