@@ -27,7 +27,7 @@ flowchart LR
 | Shape | `snap-idea` | Consequential ambiguity or tradeoffs must be resolved before work starts. |
 | Shape | `snap-tickets` | Context must become one GitHub issue or an approved set of vertical slice issues. |
 | Build | `snap-forge` | Substantial work should be implemented with meaningful tests and atomic commits. |
-| Audit | `snap-test-audit` | Periodically inventory existing tests and remove redundant or false coverage without losing contracts. |
+| Audit | `snap-test-audit` | Existing tests need an audit for false, duplicate, noisy, or slow coverage, reported as a plan without changing code. |
 | Publish | `snap-pr` | Relevant changes must be staged, committed, pushed, and published as a reviewer-ready PR. |
 | Review | `snap-review` | A PR, branch, commit, local diff, or set of files needs read-only review for correctness, architecture, test quality, and material risk. |
 | Resolve | `snap-resolve` | Review feedback or failing CI must be fixed, answered, and resolved. |
