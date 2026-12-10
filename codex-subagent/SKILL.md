@@ -1,12 +1,12 @@
 ---
 name: codex-subagent
-description: Delegate a task to Codex as a subagent
-disable-model-invocation: true
+description: >
+  Use when the user asks to delegate a task to Codex as a subagent
 argument-hint: "[model] [effort] [service_tier] <task>"
 allowed-tools: Bash(jq *)
 ---
 
-The user invoked this skill explicitly, which authorizes running Codex with full access for this task.
+A user request to delegate the task to Codex authorizes running it with full access; otherwise, ask first.
 
 default_model: !`codex debug models | jq -r '[.models[].slug | select(test("^gpt-[0-9]+(\\.[0-9]+)?-sol$"))] | first' || echo gpt-6.2-sol`
 default_effort: high
