@@ -4,26 +4,27 @@ description: >
   Use when the user asks to audit an existing test suite for low-value, slow, or flaky tests or test-only production seams, or the task requires it
 ---
 
-Audit the requested tests in parallel and return an evidence-backed plan in the conversation. Leave the working tree as you found it.
+Audit the requested tests with parallel workers and return an evidence-backed plan in the conversation; reach the user only in preflight, then run unattended to done. Leave the working tree as you found it.
 
 ```
 scope = requested project, subsystem, or files
 signal = the plausible product regression a test's failure reveals
 noise = a failure with no regression behind it
 
-at any point if subagents are unavailable, a limit blocks the plan, or a worker fails:
-    stop the audit and report the blocker   # include requested and available concurrency where known
-    give the setting, location, and required value if verified   # say when the fix is unknown or the limit is fixed
-    ask the user how to proceed   # no automatic batching or solo fallback
-
-check subagent availability and the host's concurrency limit before collecting tests
+# preflight: the only point that reaches the user
 inventory = every test in scope with its production owner   # count parameterized cases that prove distinct behavior
 slices = partition inventory into small independent groups by owner and behavior
     # split complex groups further so each worker can trace its tests thoroughly
-check the slice count against available slots if known
-start one subagent per slice concurrently with its assignment and the audit-only rule
-    # prefer a fast, smaller model that can trace the behavior reliably, otherwise use the host's default
-    # confirm all workers started, including on hosts that hide their concurrency limit
+slots = the host's concurrent subagent limit   # unknown when the host hides it
+if subagents are unavailable, slices outnumber slots, or one coordinator cannot reconcile and verify the inventory within its context:
+    report the blocker, ask the user how to proceed, and end the turn
+        # slots: give both counts, and the setting, location, and value that raises slots, or say the limit is fixed or the fix unknown
+        # context: propose independent runs split by owner, each with its scope and test count
+
+# run: unattended to done; resolve every later problem yourself and record it in the report
+start one worker per slice concurrently with its slice, the suspect patterns, and the audit-only rule
+    # prefer a fast, smaller model that traces behavior reliably, otherwise the host's default
+    # a refused start waits for a free slot; confirm every slice started
 
 while workers trace production paths:
     collect baseline results and runtimes once   # record why any test cannot run
@@ -40,12 +41,17 @@ in each worker, for test in its slice:
         repair        when the signal is unique but the test is noisy or slow   # name a cheaper, deterministic boundary
         consolidate   when a stronger test shares the signal and this one holds assertions worth carrying over   # name the receiving test
         delete        when the signal is false, duplicated, or absent   # name the surviving test, or say why the behavior needs no test
+    an ambiguous case resolves to retain, with its uncertainty recorded
     evidence = the file and line behind the decision
-    record the test's signal, decision, category, evidence, and any uncertainty
+    report a certain retain as its name, one-line signal, and evidence
+    report every other decision with its signal, category, evidence, and uncertainty   # the coordinator verifies these
 
-match worker results to the inventory   # treat missing results as a worker failure
+match worker results to the inventory
+restart a failed slice, or the tests missing from its results, as two smaller slices
+    # tests that fail again go in the report as unaudited, with the cause
 reconcile overlapping signals across slices and resolve disagreements against production code
 personally verify every repair, consolidation, and deletion   # confirm each proposed surviving test stays in the plan
+    # a proposal that fails verification becomes retain
 
 for seam in test-only exports, wrappers, or globals in production code:
     recommend removal when history and every caller show tests are its only use
@@ -56,8 +62,9 @@ plan = decisions grouped by behavior, each group applicable on its own
 plain(report)   # lead with what should change and why it matters
 size the win by category: tests removed, runtime saved, noise gone   # projected from the baseline
 surface failing tests with real signal as possible product defects, and behavior still at risk
+list each problem the run resolved on its own and how
 fold per-test decisions and evidence under Additional Details where supported
-done = every in-scope test has a decision backed by evidence, and the working tree matches the start
+done = every in-scope test has an evidence-backed decision or an unaudited entry with its cause, and the working tree matches the start
 ```
 
 ## Suspect patterns
