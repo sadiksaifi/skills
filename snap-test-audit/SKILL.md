@@ -4,25 +4,34 @@ description: >
   Use when the user asks to audit an existing test suite for low-value, slow, or flaky tests or test-only production seams, or the task requires it
 ---
 
-Audit the requested tests for signal and return the plan in the conversation. Run whatever gathers evidence; the working tree ends as it started.
+Audit the requested tests in parallel and return an evidence-backed plan in the conversation. Leave the working tree as you found it.
 
 ```
 scope = requested project, subsystem, or files
 signal = the plausible product regression a test's failure reveals
 noise = a failure with no regression behind it
 
-inventory = every test in scope with its production owner, baseline result, runtime, and noise marks
-    # count parameterized cases that prove distinct behavior; where a test cannot run, record why
-    # noise marks = retries, skips, and quarantines in the tests or CI configuration
-categories = suspect patterns this suite shows, each with one example from the repo   # sample the slowest, noisiest, and largest files first
+at any point if subagents are unavailable, a limit blocks the plan, or a worker fails:
+    stop the audit and report the blocker   # include requested and available concurrency where known
+    give the setting, location, and required value if verified   # say when the fix is unknown or the limit is fixed
+    ask the user how to proceed   # no automatic batching or solo fallback
 
-if the inventory is too large to trace in one pass and subagents are available:
-    slices = inventory split by directory or production owner
-    run the loop below in one subagent per slice, in parallel, on a fast, cheap model
-        # give each the categories and the audit-only rule; it returns every test's decision, category, and evidence
-    re-check every decision other than retain yourself before it enters the plan
+check subagent availability and the host's concurrency limit before collecting tests
+inventory = every test in scope with its production owner   # count parameterized cases that prove distinct behavior
+slices = partition inventory into small independent groups by owner and behavior
+    # split complex groups further so each worker can trace its tests thoroughly
+check the slice count against available slots if known
+start one subagent per slice concurrently with its assignment and the audit-only rule
+    # prefer a fast, smaller model that can trace the behavior reliably, otherwise use the host's default
+    # confirm all workers started, including on hosts that hide their concurrency limit
 
-for test in inventory:
+while workers trace production paths:
+    collect baseline results and runtimes once   # record why any test cannot run
+    mark retries, skips, and quarantines in tests or CI configuration
+    categories = suspect patterns this suite shows, each with one example from the repo   # sample the slowest, noisiest, and largest files first
+    share the baseline, noise marks, and categories with workers before they decide
+
+in each worker, for test in its slice:
     trace the production path from its assertions to the signal they give
     find the strongest other test with the same signal
     decision =
@@ -32,6 +41,11 @@ for test in inventory:
         consolidate   when a stronger test shares the signal and this one holds assertions worth carrying over   # name the receiving test
         delete        when the signal is false, duplicated, or absent   # name the surviving test, or say why the behavior needs no test
     evidence = the file and line behind the decision
+    record the test's signal, decision, category, evidence, and any uncertainty
+
+match worker results to the inventory   # treat missing results as a worker failure
+reconcile overlapping signals across slices and resolve disagreements against production code
+personally verify every repair, consolidation, and deletion   # confirm each proposed surviving test stays in the plan
 
 for seam in test-only exports, wrappers, or globals in production code:
     recommend removal when history and every caller show tests are its only use
