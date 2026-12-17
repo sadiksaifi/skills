@@ -31,6 +31,7 @@ flowchart LR
 | Publish | `snap-pr` | Relevant changes must be staged, committed, pushed, and published as a reviewer-ready PR. |
 | Review | `snap-review` | A PR, branch, commit, local diff, or set of files needs read-only review for correctness, architecture, test quality, and material risk. |
 | Resolve | `snap-resolve` | Review feedback or failing CI must be fixed, answered, and resolved. |
+| Loop | `snap-loop` | Issues or context must become one merge-ready PR through budgeted rounds of fresh Codex review and resolve. Requires Codex. |
 
 ## Install
 
